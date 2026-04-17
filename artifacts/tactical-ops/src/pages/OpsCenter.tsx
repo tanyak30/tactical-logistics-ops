@@ -1,0 +1,555 @@
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import TacticalMap from "@/components/TacticalMap";
+
+interface StrikeResult {
+  headline: string;
+  risk_score: number;
+  redirect_route: string;
+  redirect_coords: [number, number];
+}
+
+async function simulateStrike(): Promise<StrikeResult> {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const res = await fetch(`${base}/api/logistics/simulate-strike`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error("Strike simulation failed");
+  return res.json();
+}
+
+function Label({ children }: { children: React.ReactNode }) {
+  return (
+    <div
+      style={{
+        fontFamily: "'Share Tech Mono', monospace",
+        fontSize: "0.6rem",
+        letterSpacing: "0.22em",
+        color: "var(--text-dim)",
+        textTransform: "uppercase",
+        marginBottom: "4px",
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function MetricBox({
+  value,
+  label,
+  color = "var(--neon-green)",
+}: {
+  value: string;
+  label: string;
+  color?: string;
+}) {
+  return (
+    <div
+      style={{
+        flex: 1,
+        background: "var(--bg-card)",
+        border: "1px solid var(--border)",
+        borderRadius: "3px",
+        padding: "10px 14px",
+        textAlign: "center",
+      }}
+    >
+      <div
+        style={{
+          fontFamily: "'Orbitron', monospace",
+          fontSize: "1rem",
+          fontWeight: 700,
+          color,
+          textShadow: `0 0 8px ${color}`,
+        }}
+      >
+        {value}
+      </div>
+      <div
+        style={{
+          fontFamily: "'Share Tech Mono', monospace",
+          fontSize: "0.52rem",
+          letterSpacing: "0.2em",
+          color: "var(--text-dim)",
+          marginTop: "3px",
+        }}
+      >
+        {label}
+      </div>
+    </div>
+  );
+}
+
+export default function OpsCenter() {
+  const [strikeResult, setStrikeResult] = useState<StrikeResult | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: simulateStrike,
+    onSuccess: (data) => setStrikeResult(data),
+  });
+
+  const riskVal = strikeResult?.risk_score ?? null;
+  const riskColor =
+    riskVal !== null && riskVal >= 7
+      ? "#ff3b3b"
+      : riskVal !== null && riskVal >= 4
+        ? "#ffb300"
+        : "var(--neon-green)";
+
+  const barPct = riskVal !== null ? (riskVal / 10) * 100 : 0;
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        height: "100vh",
+        width: "100vw",
+        background: "var(--bg-base)",
+        overflow: "hidden",
+      }}
+    >
+      {/* Sidebar */}
+      <aside
+        style={{
+          width: "220px",
+          minWidth: "220px",
+          background: "var(--bg-panel)",
+          borderRight: "1px solid var(--border)",
+          display: "flex",
+          flexDirection: "column",
+          padding: "16px 14px",
+          gap: 0,
+          overflowY: "auto",
+        }}
+      >
+        {/* Brand */}
+        <div style={{ paddingBottom: "14px" }}>
+          <div
+            style={{
+              fontFamily: "'Orbitron', monospace",
+              fontSize: "0.7rem",
+              color: "var(--neon-green)",
+              textShadow: "0 0 8px var(--neon-green)",
+              letterSpacing: "0.15em",
+            }}
+          >
+            &#x2B21; OPS COMMAND
+          </div>
+          <div
+            style={{
+              fontFamily: "'Share Tech Mono', monospace",
+              fontSize: "0.52rem",
+              color: "var(--text-dim)",
+              letterSpacing: "0.2em",
+              marginTop: "4px",
+            }}
+          >
+            LOGISTICS INTELLIGENCE UNIT
+          </div>
+        </div>
+
+        <hr style={{ borderColor: "var(--border)", margin: "0 0 14px" }} />
+
+        {/* Status */}
+        <Label>System Status</Label>
+        <div
+          style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}
+        >
+          <div
+            style={{
+              width: "10px",
+              height: "10px",
+              borderRadius: "50%",
+              background: "var(--neon-green)",
+              boxShadow: "0 0 6px var(--neon-green), 0 0 14px var(--neon-green)",
+              animation: "pulse-green 2s ease-in-out infinite",
+              flexShrink: 0,
+            }}
+          />
+          <div
+            style={{
+              fontFamily: "'Orbitron', monospace",
+              fontSize: "0.72rem",
+              color: "var(--neon-green)",
+              textShadow: "0 0 8px var(--neon-green)",
+              letterSpacing: "0.1em",
+            }}
+          >
+            ONLINE
+          </div>
+        </div>
+
+        <hr style={{ borderColor: "var(--border)", margin: "0 0 14px" }} />
+
+        {/* Active Route */}
+        <Label>Active Route</Label>
+        <div
+          style={{
+            fontFamily: "'Share Tech Mono', monospace",
+            fontSize: "0.58rem",
+            color: "var(--text-dim)",
+            letterSpacing: "0.1em",
+            lineHeight: 1.9,
+            marginBottom: "14px",
+          }}
+        >
+          ORIGIN &nbsp;&nbsp;: NOIDA, IN
+          <br />
+          DEST &nbsp;&nbsp;&nbsp;&nbsp;: CHICAGO, US
+          <br />
+          STATUS &nbsp;&nbsp;: LIVE TRACKING
+          <br />
+          PROTOCOL: SEA + AIR
+        </div>
+
+        <hr style={{ borderColor: "var(--border)", margin: "0 0 14px" }} />
+
+        {/* Threat Simulation */}
+        <Label>Threat Simulation</Label>
+        <div
+          style={{
+            fontFamily: "'Share Tech Mono', monospace",
+            fontSize: "0.58rem",
+            color: "var(--text-dim)",
+            letterSpacing: "0.1em",
+            marginBottom: "10px",
+          }}
+        >
+          LONDON NODE — STRIKE PROTOCOL
+        </div>
+
+        <button
+          onClick={() => mutation.mutate()}
+          disabled={mutation.isPending}
+          style={{
+            background: "transparent",
+            border: "1px solid var(--neon-red)",
+            color: "var(--neon-red)",
+            fontFamily: "'Orbitron', monospace",
+            fontSize: "0.6rem",
+            letterSpacing: "0.15em",
+            padding: "10px 12px",
+            width: "100%",
+            cursor: mutation.isPending ? "wait" : "pointer",
+            textShadow: "0 0 8px var(--neon-red)",
+            boxShadow: "0 0 10px rgba(255,59,59,0.25), inset 0 0 10px rgba(255,59,59,0.05)",
+            borderRadius: "2px",
+            transition: "all 0.2s",
+            opacity: mutation.isPending ? 0.6 : 1,
+          }}
+        >
+          {mutation.isPending ? "SIMULATING..." : "\u26A1  SIMULATE PORT STRIKE"}
+        </button>
+
+        {strikeResult && (
+          <>
+            <hr style={{ borderColor: "var(--border)", margin: "14px 0" }} />
+            <Label>Threat Log</Label>
+            <div
+              style={{
+                fontFamily: "'Share Tech Mono', monospace",
+                fontSize: "0.58rem",
+                color: "var(--text-dim)",
+                letterSpacing: "0.1em",
+                lineHeight: 1.9,
+              }}
+            >
+              INCIDENT : PORT STRIKE
+              <br />
+              LOCATION : LONDON, UK
+              <br />
+              SEVERITY : CRITICAL
+            </div>
+          </>
+        )}
+
+        <div style={{ flex: 1 }} />
+
+        <hr style={{ borderColor: "var(--border)", margin: "14px 0 0" }} />
+        <div
+          style={{
+            fontFamily: "'Share Tech Mono', monospace",
+            fontSize: "0.55rem",
+            color: "var(--text-dim)",
+            letterSpacing: "0.1em",
+            lineHeight: 1.9,
+            marginTop: "8px",
+          }}
+        >
+          SYS &nbsp;&nbsp;: TAC-DASH v2.4.1
+          <br />
+          NODE &nbsp;: IN-001 / US-047
+          <br />
+          UPTIME: 99.97%
+        </div>
+      </aside>
+
+      {/* Main */}
+      <main
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          padding: "16px 20px 12px",
+          gap: "12px",
+          overflow: "hidden",
+          minWidth: 0,
+        }}
+      >
+        {/* Header */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "flex-end",
+            gap: "18px",
+            paddingBottom: "12px",
+            borderBottom: "1px solid var(--border)",
+          }}
+        >
+          <div>
+            <div
+              style={{
+                fontFamily: "'Orbitron', monospace",
+                fontWeight: 900,
+                fontSize: "1.5rem",
+                letterSpacing: "0.15em",
+                color: "var(--neon-green)",
+                textShadow: "0 0 12px var(--neon-green), 0 0 30px rgba(0,255,136,0.3)",
+                lineHeight: 1,
+              }}
+            >
+              &#9654; TACTICAL LOGISTICS OPS CENTER
+            </div>
+            <div
+              style={{
+                fontFamily: "'Share Tech Mono', monospace",
+                fontSize: "0.62rem",
+                color: "var(--text-dim)",
+                letterSpacing: "0.25em",
+                textTransform: "uppercase",
+                marginTop: "5px",
+              }}
+            >
+              GLOBAL SUPPLY CHAIN INTELLIGENCE PLATFORM &nbsp;|&nbsp;{" "}
+              <span className="blink" style={{ color: "var(--neon-green)" }}>
+                &#x25CF;
+              </span>{" "}
+              LIVE
+            </div>
+          </div>
+        </div>
+
+        {/* Metrics Row */}
+        <div style={{ display: "flex", gap: "10px" }}>
+          <MetricBox value="2" label="ACTIVE ROUTES" />
+          <MetricBox value="14,220 KM" label="ROUTE DISTANCE" color="var(--neon-cyan)" />
+          <MetricBox
+            value={riskVal !== null ? `${riskVal}/10` : "—"}
+            label="THREAT INDEX"
+            color={riskColor}
+          />
+          <MetricBox
+            value={riskVal !== null && riskVal >= 7 ? "CRITICAL" : "NOMINAL"}
+            label="LONDON STATUS"
+            color={riskVal !== null && riskVal >= 7 ? "#ff3b3b" : "#ffb300"}
+          />
+        </div>
+
+        {/* Alert + Risk Panels (shown after strike) */}
+        {strikeResult && (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: "10px",
+              animation: "slide-in 0.3s ease",
+            }}
+          >
+            {/* Alert Card */}
+            <div
+              style={{
+                background: "var(--bg-card)",
+                border: "1px solid var(--neon-amber)",
+                borderLeft: "3px solid var(--neon-amber)",
+                padding: "14px 16px",
+                borderRadius: "3px",
+                boxShadow: "0 0 20px rgba(255,179,0,0.1)",
+              }}
+            >
+              <div
+                style={{
+                  display: "inline-block",
+                  fontFamily: "'Share Tech Mono', monospace",
+                  fontSize: "0.58rem",
+                  letterSpacing: "0.2em",
+                  color: "var(--neon-red)",
+                  border: "1px solid var(--neon-red)",
+                  padding: "2px 8px",
+                  borderRadius: "2px",
+                  textShadow: "0 0 6px var(--neon-red)",
+                  marginBottom: "10px",
+                }}
+              >
+                &#x26A0; BREAKING — LONDON NODE
+              </div>
+              <div
+                style={{
+                  fontFamily: "'Orbitron', monospace",
+                  fontSize: "0.82rem",
+                  color: "var(--neon-amber)",
+                  textShadow: "0 0 8px rgba(255,179,0,0.6)",
+                  letterSpacing: "0.05em",
+                  lineHeight: 1.5,
+                }}
+              >
+                {strikeResult.headline}
+              </div>
+            </div>
+
+            {/* Risk + Route */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+              <div
+                style={{
+                  background: "var(--bg-card)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "3px",
+                  padding: "12px 16px",
+                }}
+              >
+                <div
+                  style={{
+                    fontFamily: "'Share Tech Mono', monospace",
+                    fontSize: "0.58rem",
+                    letterSpacing: "0.25em",
+                    color: "var(--text-dim)",
+                    marginBottom: "6px",
+                  }}
+                >
+                  COMPOSITE RISK SCORE
+                </div>
+                <div style={{ display: "flex", alignItems: "baseline", gap: "8px" }}>
+                  <div
+                    style={{
+                      fontFamily: "'Orbitron', monospace",
+                      fontSize: "2.2rem",
+                      fontWeight: 900,
+                      lineHeight: 1,
+                      color: riskColor,
+                      textShadow: `0 0 12px ${riskColor}`,
+                    }}
+                  >
+                    {strikeResult.risk_score}
+                  </div>
+                  <div
+                    style={{
+                      fontFamily: "'Share Tech Mono', monospace",
+                      fontSize: "0.72rem",
+                      color: "var(--text-dim)",
+                    }}
+                  >
+                    /10
+                  </div>
+                </div>
+                <div
+                  style={{
+                    height: "5px",
+                    background: "var(--bg-base)",
+                    borderRadius: "3px",
+                    marginTop: "8px",
+                    overflow: "hidden",
+                    border: "1px solid var(--border)",
+                  }}
+                >
+                  <div
+                    style={{
+                      height: "100%",
+                      width: `${barPct}%`,
+                      background: riskColor,
+                      boxShadow: `0 0 10px ${riskColor}`,
+                      borderRadius: "3px",
+                      transition: "width 1s ease",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: "var(--bg-card)",
+                  border: "1px solid var(--neon-cyan)",
+                  borderLeft: "3px solid var(--neon-cyan)",
+                  padding: "12px 16px",
+                  borderRadius: "3px",
+                  boxShadow: "0 0 14px rgba(0,229,255,0.08)",
+                  flex: 1,
+                }}
+              >
+                <div
+                  style={{
+                    fontFamily: "'Share Tech Mono', monospace",
+                    fontSize: "0.58rem",
+                    letterSpacing: "0.25em",
+                    color: "var(--text-dim)",
+                    marginBottom: "6px",
+                  }}
+                >
+                  REDIRECT ROUTE — AI RECOMMENDATION
+                </div>
+                <div
+                  style={{
+                    fontFamily: "'Rajdhani', sans-serif",
+                    fontSize: "0.95rem",
+                    color: "var(--neon-cyan)",
+                    textShadow: "0 0 8px rgba(0,229,255,0.4)",
+                    lineHeight: 1.5,
+                  }}
+                >
+                  {strikeResult.redirect_route}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Map */}
+        <div style={{ flex: 1, minHeight: 0 }}>
+          <TacticalMap strikeResult={strikeResult} />
+        </div>
+
+        {/* Status Bar */}
+        <div
+          style={{
+            borderTop: "1px solid var(--border)",
+            paddingTop: "8px",
+            display: "flex",
+            gap: "20px",
+            flexWrap: "wrap",
+          }}
+        >
+          {[
+            ["SIGNAL", "STRONG"],
+            ["ENCRYPTION", "AES-256"],
+            ["FEED", "LIVE"],
+            ["NODES", "47 ACTIVE"],
+            ["LAST SYNC", "00:00:01 AGO"],
+          ].map(([k, v]) => (
+            <span
+              key={k}
+              style={{
+                fontFamily: "'Share Tech Mono', monospace",
+                fontSize: "0.52rem",
+                color: "var(--text-dim)",
+                letterSpacing: "0.15em",
+              }}
+            >
+              <span style={{ color: "var(--border)" }}>&#9656;</span> {k}:{" "}
+              <span style={{ color: "var(--text-mid)" }}>{v}</span>
+            </span>
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+}

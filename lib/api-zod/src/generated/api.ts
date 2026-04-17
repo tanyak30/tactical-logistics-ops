@@ -14,3 +14,19 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary Simulate a port strike and get AI redirect recommendation
+ */
+export const simulateStrikeResponseRedirectCoordsMin = 2;
+export const simulateStrikeResponseRedirectCoordsMax = 2;
+
+export const SimulateStrikeResponse = zod.object({
+  headline: zod.string(),
+  risk_score: zod.number(),
+  redirect_route: zod.string(),
+  redirect_coords: zod
+    .array(zod.number())
+    .min(simulateStrikeResponseRedirectCoordsMin)
+    .max(simulateStrikeResponseRedirectCoordsMax),
+});

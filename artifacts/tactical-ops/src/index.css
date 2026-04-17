@@ -1,0 +1,101 @@
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap');
+@import "tailwindcss";
+@import "tw-animate-css";
+
+:root {
+  --neon-green: #00ff88;
+  --neon-cyan: #00e5ff;
+  --neon-red: #ff3b3b;
+  --neon-amber: #ffb300;
+  --bg-base: #040d0a;
+  --bg-panel: #071410;
+  --bg-card: #0a1f18;
+  --border: #1a4035;
+  --text-dim: #3a7060;
+  --text-mid: #7abfaa;
+  --text-bright: #c8ffe8;
+  --radius: 0.25rem;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  background-color: var(--bg-base);
+  color: var(--text-bright);
+  font-family: 'Rajdhani', sans-serif;
+  overflow: hidden;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 255, 136, 0.012) 2px,
+    rgba(0, 255, 136, 0.012) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* Leaflet dark map overrides */
+.leaflet-container {
+  background: #040d0a !important;
+}
+
+.leaflet-tile-pane {
+  filter: brightness(0.85) saturate(0.7);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-base);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+.blink {
+  animation: blink 1.2s step-start infinite;
+}
+
+@keyframes pulse-green {
+  0%, 100% { box-shadow: 0 0 6px var(--neon-green), 0 0 14px var(--neon-green); }
+  50% { box-shadow: 0 0 10px var(--neon-green), 0 0 28px var(--neon-green), 0 0 50px rgba(0, 255, 136, 0.3); }
+}
+
+@keyframes shimmer {
+  0% { opacity: 0.5; }
+  50% { opacity: 1; }
+  100% { opacity: 0.5; }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

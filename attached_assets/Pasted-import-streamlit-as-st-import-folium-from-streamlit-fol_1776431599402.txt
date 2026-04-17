@@ -1,0 +1,654 @@
+import streamlit as st
+import folium
+from streamlit_folium import st_folium
+import google.generativeai as genai
+import json
+import re
+import time
+
+# ── Page config ──────────────────────────────────────────────────────────────
+st.set_page_config(
+    page_title="TACTICAL LOGISTICS — OPS CENTER",
+    page_icon="🛰️",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+# ── Gemini setup ─────────────────────────────────────────────────────────────
+GEMINI_API_KEY = st.secrets.get("GEMINI_API_KEY", "")
+if GEMINI_API_KEY:
+    genai.configure(api_key=GEMINI_API_KEY)
+
+# ── CSS — Dark Tactical Theme ─────────────────────────────────────────────────
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap');
+
+:root {
+    --neon-green:  #00ff88;
+    --neon-cyan:   #00e5ff;
+    --neon-red:    #ff3b3b;
+    --neon-amber:  #ffb300;
+    --bg-base:     #040d0a;
+    --bg-panel:    #071410;
+    --bg-card:     #0a1f18;
+    --border:      #1a4035;
+    --text-dim:    #3a7060;
+    --text-mid:    #7abfaa;
+    --text-bright: #c8ffe8;
+}
+
+/* ── Global reset ── */
+html, body, [class*="css"] {
+    background-color: var(--bg-base) !important;
+    color: var(--text-bright) !important;
+    font-family: 'Rajdhani', sans-serif !important;
+}
+
+/* ── Scanline overlay ── */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,255,136,0.015) 2px,
+        rgba(0,255,136,0.015) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+}
+
+/* ── Main header ── */
+.tac-header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 0 6px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+}
+.tac-header-title {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 1.7rem;
+    letter-spacing: 0.15em;
+    color: var(--neon-green);
+    text-shadow: 0 0 12px var(--neon-green), 0 0 30px rgba(0,255,136,0.3);
+    line-height: 1;
+}
+.tac-header-sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+}
+.blink {
+    animation: blink 1.2s step-start infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ── Sidebar ── */
+[data-testid="stSidebar"] {
+    background: var(--bg-panel) !important;
+    border-right: 1px solid var(--border) !important;
+}
+[data-testid="stSidebar"] * {
+    color: var(--text-bright) !important;
+}
+
+/* ── Sidebar widgets ── */
+.sidebar-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 2px;
+}
+.status-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+}
+.dot-green {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--neon-green);
+    box-shadow: 0 0 6px var(--neon-green), 0 0 14px var(--neon-green);
+    animation: pulse 2s ease-in-out infinite;
+    flex-shrink: 0;
+}
+@keyframes pulse {
+    0%,100% { box-shadow: 0 0 6px var(--neon-green), 0 0 14px var(--neon-green); }
+    50%      { box-shadow: 0 0 10px var(--neon-green), 0 0 28px var(--neon-green), 0 0 50px rgba(0,255,136,0.3); }
+}
+.status-text {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    color: var(--neon-green);
+    text-shadow: 0 0 8px var(--neon-green);
+    letter-spacing: 0.1em;
+}
+
+/* ── Strike button ── */
+[data-testid="stButton"] button {
+    background: transparent !important;
+    border: 1px solid var(--neon-red) !important;
+    color: var(--neon-red) !important;
+    font-family: 'Orbitron', monospace !important;
+    font-size: 0.65rem !important;
+    letter-spacing: 0.15em !important;
+    padding: 10px 16px !important;
+    width: 100% !important;
+    text-shadow: 0 0 8px var(--neon-red) !important;
+    box-shadow: 0 0 10px rgba(255,59,59,0.25), inset 0 0 10px rgba(255,59,59,0.05) !important;
+    transition: all 0.2s !important;
+    border-radius: 2px !important;
+}
+[data-testid="stButton"] button:hover {
+    background: rgba(255,59,59,0.1) !important;
+    box-shadow: 0 0 20px rgba(255,59,59,0.5), inset 0 0 20px rgba(255,59,59,0.1) !important;
+}
+
+/* ── Dividers ── */
+hr {
+    border-color: var(--border) !important;
+    margin: 12px 0 !important;
+}
+
+/* ── Alert card ── */
+.alert-card {
+    background: var(--bg-card);
+    border: 1px solid var(--neon-amber);
+    border-left: 3px solid var(--neon-amber);
+    padding: 16px 18px;
+    border-radius: 3px;
+    box-shadow: 0 0 20px rgba(255,179,0,0.1);
+    margin-bottom: 14px;
+}
+.alert-headline {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.85rem;
+    color: var(--neon-amber);
+    text-shadow: 0 0 8px rgba(255,179,0,0.6);
+    letter-spacing: 0.08em;
+    line-height: 1.5;
+    margin-bottom: 10px;
+}
+.alert-tag {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--neon-red);
+    border: 1px solid var(--neon-red);
+    padding: 2px 8px;
+    border-radius: 2px;
+    text-shadow: 0 0 6px var(--neon-red);
+    box-shadow: 0 0 6px rgba(255,59,59,0.2);
+    margin-bottom: 12px;
+}
+
+/* ── Risk meter ── */
+.risk-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 14px 18px;
+    margin-bottom: 14px;
+}
+.risk-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+}
+.risk-score-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+.risk-score-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 2.5rem;
+    font-weight: 900;
+    line-height: 1;
+}
+.risk-score-denom {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+}
+.risk-bar-bg {
+    height: 6px;
+    background: var(--bg-base);
+    border-radius: 3px;
+    margin-top: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+}
+.risk-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s ease;
+}
+
+/* ── Redirect route card ── */
+.route-card {
+    background: var(--bg-card);
+    border: 1px solid var(--neon-cyan);
+    border-left: 3px solid var(--neon-cyan);
+    padding: 14px 18px;
+    border-radius: 3px;
+    box-shadow: 0 0 14px rgba(0,229,255,0.08);
+    margin-bottom: 14px;
+}
+.route-card-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+}
+.route-card-text {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1rem;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 8px rgba(0,229,255,0.4);
+    line-height: 1.5;
+}
+
+/* ── Metric boxes ── */
+.metric-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+.metric-box {
+    flex: 1;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 10px 12px;
+    text-align: center;
+}
+.metric-box-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--neon-green);
+    text-shadow: 0 0 8px var(--neon-green);
+}
+.metric-box-lbl {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    margin-top: 3px;
+}
+
+/* ── Map container border glow ── */
+.map-frame {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 0 30px rgba(0,255,136,0.06);
+}
+
+/* ── Sidebar meta ── */
+.sidebar-meta {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    line-height: 1.8;
+}
+
+/* ── Streamlit element overrides ── */
+[data-testid="stAppViewContainer"] {
+    background: var(--bg-base) !important;
+}
+[data-testid="stHeader"] { background: transparent !important; }
+[data-testid="stToolbar"] { display: none !important; }
+.block-container { padding-top: 1rem !important; }
+</style>
+""", unsafe_allow_html=True)
+
+# ── Session state ─────────────────────────────────────────────────────────────
+if "strike_result" not in st.session_state:
+    st.session_state.strike_result = None
+if "show_redirect" not in st.session_state:
+    st.session_state.show_redirect = False
+
+# ── Coordinates ──────────────────────────────────────────────────────────────
+NOIDA    = (28.5355, 77.3910)
+CHICAGO  = (41.8781, -87.6298)
+LONDON   = (51.5074, -0.1278)
+
+# ── Sidebar ───────────────────────────────────────────────────────────────────
+with st.sidebar:
+    st.markdown("""
+    <div style="padding:10px 0 4px;">
+        <div style="font-family:'Orbitron',monospace;font-size:0.75rem;
+                    color:#00ff88;text-shadow:0 0 8px #00ff88;letter-spacing:0.15em;">
+            ⬡ OPS COMMAND
+        </div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:0.55rem;
+                    color:#3a7060;letter-spacing:0.2em;margin-top:4px;">
+            LOGISTICS INTELLIGENCE UNIT
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("<hr>", unsafe_allow_html=True)
+
+    st.markdown("""
+    <div class="sidebar-label">SYSTEM STATUS</div>
+    <div class="status-row">
+        <div class="dot-green"></div>
+        <div class="status-text">ONLINE</div>
+    </div>
+    <div style="font-family:'Share Tech Mono',monospace;font-size:0.6rem;
+                color:#3a7060;letter-spacing:0.15em;padding-left:20px;
+                margin-top:-4px;">SYSTEM ACTIVE</div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("<hr>", unsafe_allow_html=True)
+
+    st.markdown("""
+    <div class="sidebar-label">ACTIVE ROUTE</div>
+    <div class="sidebar-meta">
+        ORIGIN &nbsp;&nbsp;: NOIDA, IN<br>
+        DEST &nbsp;&nbsp;&nbsp;&nbsp;: CHICAGO, US<br>
+        STATUS &nbsp;&nbsp;: LIVE TRACKING<br>
+        PROTOCOL: SEA + AIR
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("<hr>", unsafe_allow_html=True)
+
+    st.markdown("""
+    <div class="sidebar-label">THREAT SIMULATION</div>
+    <div style="font-family:'Share Tech Mono',monospace;font-size:0.6rem;
+                color:#3a7060;letter-spacing:0.1em;margin-bottom:10px;">
+        LONDON NODE — STRIKE PROTOCOL
+    </div>
+    """, unsafe_allow_html=True)
+
+    strike_btn = st.button("⚡  SIMULATE PORT STRIKE", key="strike")
+
+    if st.session_state.strike_result:
+        st.markdown("<hr>", unsafe_allow_html=True)
+        st.markdown("""
+        <div class="sidebar-label">THREAT LOG</div>
+        <div class="sidebar-meta">
+            INCIDENT : PORT STRIKE<br>
+            LOCATION : LONDON, UK<br>
+            SEVERITY : CRITICAL
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown("<hr>", unsafe_allow_html=True)
+    st.markdown("""
+    <div class="sidebar-meta">
+        SYS &nbsp;&nbsp;: TAC-DASH v2.4.1<br>
+        NODE &nbsp;: IN-001 / US-047<br>
+        UPTIME: 99.97%
+    </div>
+    """, unsafe_allow_html=True)
+
+# ── Gemini call ───────────────────────────────────────────────────────────────
+def call_gemini():
+    if not GEMINI_API_KEY:
+        return {
+            "headline": "BREAKING: London's Port of Tilbury Halted as 4,000 Workers Stage Indefinite Strike Over Automation Dispute",
+            "risk_score": 8,
+            "redirect_route": "Reroute cargo via Rotterdam (Netherlands) port, then overland rail through Belgium and France. Estimated delay: +72 hours. Backup hub: Hamburg activated.",
+            "redirect_coords": [52.3676, 4.9041],
+        }
+
+    model = genai.GenerativeModel("gemini-2.0-flash")
+    prompt = """
+You are a logistics intelligence AI. Generate a JSON response for a simulated port strike crisis in London.
+
+Return ONLY valid JSON with exactly these fields:
+{
+  "headline": "a realistic, dramatic breaking news headline (max 20 words) about a logistics/port crisis at the Port of London or Tilbury",
+  "risk_score": <integer 7-10>,
+  "redirect_route": "a 2-3 sentence operational redirect route suggestion avoiding London, naming specific alternative ports/cities",
+  "redirect_coords": [<latitude>, <longitude>]
+}
+
+redirect_coords should be for the primary alternative port city (e.g., Rotterdam, Hamburg, Antwerp).
+Return ONLY the JSON object, no markdown, no explanation.
+"""
+    try:
+        response = model.generate_content(prompt)
+        text = response.text.strip()
+        text = re.sub(r"```json|```", "", text).strip()
+        data = json.loads(text)
+        return data
+    except Exception as e:
+        return {
+            "headline": "BREAKING: Port of Tilbury Shut Down — 3,800 Dock Workers Walk Out in Landmark Strike Action",
+            "risk_score": 9,
+            "redirect_route": "Immediate diversion to Port of Rotterdam. Cargo to be transshipped via Rhine corridor to inland Germany hubs. Alternative: Antwerp container terminal on standby.",
+            "redirect_coords": [51.9225, 4.4792],
+        }
+
+# ── Handle button ─────────────────────────────────────────────────────────────
+if strike_btn:
+    with st.spinner(""):
+        result = call_gemini()
+        st.session_state.strike_result = result
+        st.session_state.show_redirect = True
+
+# ── Main layout ───────────────────────────────────────────────────────────────
+st.markdown("""
+<div class="tac-header">
+    <div>
+        <div class="tac-header-title">▶ TACTICAL LOGISTICS OPS CENTER</div>
+        <div class="tac-header-sub">GLOBAL SUPPLY CHAIN INTELLIGENCE PLATFORM &nbsp;|&nbsp; <span class="blink">●</span> LIVE</div>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+# Metrics row
+r = st.session_state.strike_result
+risk_val = r["risk_score"] if r else "—"
+risk_color = "#ff3b3b" if (isinstance(risk_val, int) and risk_val >= 7) else "#ffb300" if (isinstance(risk_val, int) and risk_val >= 4) else "#00ff88"
+
+st.markdown(f"""
+<div class="metric-row">
+    <div class="metric-box">
+        <div class="metric-box-val">2</div>
+        <div class="metric-box-lbl">ACTIVE ROUTES</div>
+    </div>
+    <div class="metric-box">
+        <div class="metric-box-val" style="color:#00e5ff;text-shadow:0 0 8px #00e5ff;">14,220 KM</div>
+        <div class="metric-box-lbl">ROUTE DISTANCE</div>
+    </div>
+    <div class="metric-box">
+        <div class="metric-box-val" style="color:{risk_color};text-shadow:0 0 8px {risk_color};">{risk_val}/10</div>
+        <div class="metric-box-lbl">THREAT INDEX</div>
+    </div>
+    <div class="metric-box">
+        <div class="metric-box-val" style="color:#ffb300;text-shadow:0 0 8px #ffb300;">
+            {"CRITICAL" if isinstance(risk_val, int) and risk_val >= 7 else "NOMINAL"}
+        </div>
+        <div class="metric-box-lbl">LONDON STATUS</div>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+# Alert + route cards
+if st.session_state.strike_result:
+    r = st.session_state.strike_result
+    score = r.get("risk_score", 8)
+    bar_color = "#ff3b3b" if score >= 7 else "#ffb300"
+    bar_pct = (score / 10) * 100
+
+    col1, col2 = st.columns([1, 1])
+
+    with col1:
+        st.markdown(f"""
+        <div class="alert-card">
+            <div class="alert-tag">⚠ BREAKING — LONDON NODE</div><br>
+            <div class="alert-headline">{r.get('headline','')}</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with col2:
+        st.markdown(f"""
+        <div class="risk-wrap">
+            <div class="risk-label">COMPOSITE RISK SCORE</div>
+            <div class="risk-score-row">
+                <div class="risk-score-num" style="color:{bar_color};text-shadow:0 0 12px {bar_color};">{score}</div>
+                <div class="risk-score-denom">/10</div>
+            </div>
+            <div class="risk-bar-bg">
+                <div class="risk-bar-fill" style="width:{bar_pct}%;background:{bar_color};
+                     box-shadow:0 0 10px {bar_color};"></div>
+            </div>
+        </div>
+        <div class="route-card">
+            <div class="route-card-title">REDIRECT ROUTE — AI RECOMMENDATION</div>
+            <div class="route-card-text">{r.get('redirect_route','')}</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+# ── Map ───────────────────────────────────────────────────────────────────────
+m = folium.Map(
+    location=[30, 20],
+    zoom_start=2,
+    tiles="CartoDB dark_matter",
+    prefer_canvas=True,
+)
+
+# Main neon PolyLine — Noida → Chicago
+folium.PolyLine(
+    locations=[NOIDA, (35, 60), (45, 30), (50, 0), (45, -40), CHICAGO],
+    color="#00ff88",
+    weight=3,
+    opacity=0.9,
+    tooltip="Primary Route: Noida → Chicago",
+).add_to(m)
+
+# Glow effect — wider transparent line under it
+folium.PolyLine(
+    locations=[NOIDA, (35, 60), (45, 30), (50, 0), (45, -40), CHICAGO],
+    color="#00ff88",
+    weight=10,
+    opacity=0.15,
+).add_to(m)
+
+# Origin marker — Noida
+folium.CircleMarker(
+    location=NOIDA,
+    radius=7,
+    color="#00ff88",
+    fill=True,
+    fill_color="#00ff88",
+    fill_opacity=0.9,
+    tooltip="🛰 ORIGIN: Noida, India",
+    popup="<b style='color:#00ff88;'>NOIDA, INDIA</b><br>Origin Node",
+).add_to(m)
+
+# Destination marker — Chicago
+folium.CircleMarker(
+    location=CHICAGO,
+    radius=7,
+    color="#00e5ff",
+    fill=True,
+    fill_color="#00e5ff",
+    fill_opacity=0.9,
+    tooltip="📍 DEST: Chicago, USA",
+    popup="<b style='color:#00e5ff;'>CHICAGO, USA</b><br>Destination Node",
+).add_to(m)
+
+# London — always shown as a node
+london_color = "#ff3b3b" if st.session_state.strike_result else "#ffb300"
+folium.CircleMarker(
+    location=LONDON,
+    radius=7,
+    color=london_color,
+    fill=True,
+    fill_color=london_color,
+    fill_opacity=0.9,
+    tooltip="⚠ LONDON NODE",
+    popup=f"<b style='color:{london_color};'>LONDON, UK</b><br>{'STRIKE ACTIVE' if st.session_state.strike_result else 'Transit Hub'}",
+).add_to(m)
+
+# Redirect route when strike is active
+if st.session_state.strike_result:
+    r = st.session_state.strike_result
+    rc = r.get("redirect_coords", [51.9225, 4.4792])
+
+    # Redirect route: Noida → redirect hub → Chicago (bypass London)
+    folium.PolyLine(
+        locations=[NOIDA, (28, 55), (35, 40), (40, 20), tuple(rc), (50, -10), (50, -30), CHICAGO],
+        color="#ff3b3b",
+        weight=2.5,
+        opacity=0.85,
+        dash_array="8 5",
+        tooltip="⚡ REDIRECT ROUTE (Strike Bypass)",
+    ).add_to(m)
+    folium.PolyLine(
+        locations=[NOIDA, (28, 55), (35, 40), (40, 20), tuple(rc), (50, -10), (50, -30), CHICAGO],
+        color="#ff3b3b",
+        weight=9,
+        opacity=0.12,
+    ).add_to(m)
+
+    # Redirect hub marker
+    folium.CircleMarker(
+        location=tuple(rc),
+        radius=8,
+        color="#ff3b3b",
+        fill=True,
+        fill_color="#ff3b3b",
+        fill_opacity=0.85,
+        tooltip="⚡ REDIRECT HUB",
+        popup="<b style='color:#ff3b3b;'>REDIRECT HUB</b><br>Emergency Diversion",
+    ).add_to(m)
+
+    # Strike icon on London
+    folium.Marker(
+        location=LONDON,
+        icon=folium.DivIcon(
+            html='<div style="font-size:18px;margin-top:-10px;margin-left:-10px;filter:drop-shadow(0 0 6px #ff3b3b);">⚡</div>',
+            icon_size=(30, 30),
+            icon_anchor=(15, 15),
+        ),
+        tooltip="PORT STRIKE ACTIVE",
+    ).add_to(m)
+
+st.markdown('<div class="map-frame">', unsafe_allow_html=True)
+st_folium(m, width=None, height=520, returned_objects=[])
+st.markdown('</div>', unsafe_allow_html=True)
+
+# Bottom status bar
+status_items = [
+    ("SIGNAL", "STRONG"),
+    ("ENCRYPTION", "AES-256"),
+    ("FEED", "LIVE"),
+    ("NODES", "47 ACTIVE"),
+    ("LAST SYNC", "00:00:01 AGO"),
+]
+cols_status = "".join([
+    f'<span style="font-family:\'Share Tech Mono\',monospace;font-size:0.55rem;'
+    f'color:#3a7060;letter-spacing:0.15em;margin-right:20px;">'
+    f'<span style="color:#1a4035;">▸</span> {k}: <span style="color:#7abfaa;">{v}</span></span>'
+    for k, v in status_items
+])
+st.markdown(f"""
+<div style="border-top:1px solid var(--border);margin-top:10px;padding-top:8px;">
+    {cols_status}
+</div>
+""", unsafe_allow_html=True)

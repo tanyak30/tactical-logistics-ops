@@ -5,15 +5,18 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type { HealthStatus, StrikeResult } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
 import type { ErrorType } from "../custom-fetch";
@@ -99,3 +102,84 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Simulate a port strike and get AI redirect recommendation
+ */
+export const getSimulateStrikeUrl = () => {
+  return `/api/logistics/simulate-strike`;
+};
+
+export const simulateStrike = async (
+  options?: RequestInit,
+): Promise<StrikeResult> => {
+  return customFetch<StrikeResult>(getSimulateStrikeUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getSimulateStrikeMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof simulateStrike>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof simulateStrike>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["simulateStrike"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof simulateStrike>>,
+    void
+  > = () => {
+    return simulateStrike(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SimulateStrikeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof simulateStrike>>
+>;
+
+export type SimulateStrikeMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Simulate a port strike and get AI redirect recommendation
+ */
+export const useSimulateStrike = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof simulateStrike>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof simulateStrike>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getSimulateStrikeMutationOptions(options));
+};

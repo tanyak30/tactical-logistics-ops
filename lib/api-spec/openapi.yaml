@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: logistics
+    description: Tactical logistics operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /logistics/simulate-strike:
+    post:
+      operationId: simulateStrike
+      tags: [logistics]
+      summary: Simulate a port strike and get AI redirect recommendation
+      responses:
+        "200":
+          description: Strike simulation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StrikeResult"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +47,23 @@ components:
           type: string
       required:
         - status
-
+    StrikeResult:
+      type: object
+      properties:
+        headline:
+          type: string
+        risk_score:
+          type: integer
+        redirect_route:
+          type: string
+        redirect_coords:
+          type: array
+          items:
+            type: number
+          minItems: 2
+          maxItems: 2
+      required:
+        - headline
+        - risk_score
+        - redirect_route
+        - redirect_coords

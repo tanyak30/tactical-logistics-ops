@@ -8,3 +8,14 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface StrikeResult {
+  headline: string;
+  risk_score: number;
+  redirect_route: string;
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  redirect_coords: number[];
+}
