@@ -7,6 +7,10 @@ interface StrikeResult {
   risk_score: number;
   redirect_route: string;
   redirect_coords: [number, number];
+  operational_delay_days: number;
+  cost_increase_usd: number;
+  risk_mitigation_pct: number;
+  strategic_rationale: string;
 }
 
 async function simulateStrike(): Promise<StrikeResult> {
@@ -19,7 +23,7 @@ async function simulateStrike(): Promise<StrikeResult> {
   return res.json();
 }
 
-function Label({ children }: { children: React.ReactNode }) {
+function SidebarLabel({ children }: { children: React.ReactNode }) {
   return (
     <div
       style={{
@@ -82,6 +86,59 @@ function MetricBox({
   );
 }
 
+function ImpactStat({
+  value,
+  label,
+  color,
+}: {
+  value: string;
+  label: string;
+  color: string;
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "rgba(0,0,0,0.25)",
+        border: `1px solid ${color}40`,
+        borderRadius: "3px",
+        padding: "8px 10px",
+        flex: 1,
+        minWidth: 0,
+      }}
+    >
+      <div
+        style={{
+          fontFamily: "'Orbitron', monospace",
+          fontSize: "1.1rem",
+          fontWeight: 900,
+          color,
+          textShadow: `0 0 10px ${color}`,
+          lineHeight: 1,
+          whiteSpace: "nowrap",
+        }}
+      >
+        {value}
+      </div>
+      <div
+        style={{
+          fontFamily: "'Share Tech Mono', monospace",
+          fontSize: "0.5rem",
+          letterSpacing: "0.18em",
+          color: "var(--text-dim)",
+          marginTop: "5px",
+          textAlign: "center",
+        }}
+      >
+        {label}
+      </div>
+    </div>
+  );
+}
+
 export default function OpsCenter() {
   const [strikeResult, setStrikeResult] = useState<StrikeResult | null>(null);
 
@@ -110,7 +167,7 @@ export default function OpsCenter() {
         overflow: "hidden",
       }}
     >
-      {/* Sidebar */}
+      {/* ── Sidebar ── */}
       <aside
         style={{
           width: "220px",
@@ -120,7 +177,6 @@ export default function OpsCenter() {
           display: "flex",
           flexDirection: "column",
           padding: "16px 14px",
-          gap: 0,
           overflowY: "auto",
         }}
       >
@@ -153,10 +209,8 @@ export default function OpsCenter() {
         <hr style={{ borderColor: "var(--border)", margin: "0 0 14px" }} />
 
         {/* Status */}
-        <Label>System Status</Label>
-        <div
-          style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}
-        >
+        <SidebarLabel>System Status</SidebarLabel>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
           <div
             style={{
               width: "10px",
@@ -184,7 +238,7 @@ export default function OpsCenter() {
         <hr style={{ borderColor: "var(--border)", margin: "0 0 14px" }} />
 
         {/* Active Route */}
-        <Label>Active Route</Label>
+        <SidebarLabel>Active Route</SidebarLabel>
         <div
           style={{
             fontFamily: "'Share Tech Mono', monospace",
@@ -207,7 +261,7 @@ export default function OpsCenter() {
         <hr style={{ borderColor: "var(--border)", margin: "0 0 14px" }} />
 
         {/* Threat Simulation */}
-        <Label>Threat Simulation</Label>
+        <SidebarLabel>Threat Simulation</SidebarLabel>
         <div
           style={{
             fontFamily: "'Share Tech Mono', monospace",
@@ -246,7 +300,7 @@ export default function OpsCenter() {
         {strikeResult && (
           <>
             <hr style={{ borderColor: "var(--border)", margin: "14px 0" }} />
-            <Label>Threat Log</Label>
+            <SidebarLabel>Threat Log</SidebarLabel>
             <div
               style={{
                 fontFamily: "'Share Tech Mono', monospace",
@@ -286,14 +340,14 @@ export default function OpsCenter() {
         </div>
       </aside>
 
-      {/* Main */}
+      {/* ── Main ── */}
       <main
         style={{
           flex: 1,
           display: "flex",
           flexDirection: "column",
           padding: "16px 20px 12px",
-          gap: "12px",
+          gap: "10px",
           overflow: "hidden",
           minWidth: 0,
         }}
@@ -303,7 +357,6 @@ export default function OpsCenter() {
           style={{
             display: "flex",
             alignItems: "flex-end",
-            gap: "18px",
             paddingBottom: "12px",
             borderBottom: "1px solid var(--border)",
           }}
@@ -313,7 +366,7 @@ export default function OpsCenter() {
               style={{
                 fontFamily: "'Orbitron', monospace",
                 fontWeight: 900,
-                fontSize: "1.5rem",
+                fontSize: "1.45rem",
                 letterSpacing: "0.15em",
                 color: "var(--neon-green)",
                 textShadow: "0 0 12px var(--neon-green), 0 0 30px rgba(0,255,136,0.3)",
@@ -357,7 +410,7 @@ export default function OpsCenter() {
           />
         </div>
 
-        {/* Alert + Risk Panels (shown after strike) */}
+        {/* ── Strike Results ── */}
         {strikeResult && (
           <div
             style={{
@@ -367,64 +420,103 @@ export default function OpsCenter() {
               animation: "slide-in 0.3s ease",
             }}
           >
-            {/* Alert Card */}
+            {/* LEFT — Alert Card */}
             <div
               style={{
                 background: "var(--bg-card)",
                 border: "1px solid var(--neon-amber)",
                 borderLeft: "3px solid var(--neon-amber)",
-                padding: "14px 16px",
+                padding: "12px 14px",
                 borderRadius: "3px",
                 boxShadow: "0 0 20px rgba(255,179,0,0.1)",
+                display: "flex",
+                flexDirection: "column",
+                gap: "10px",
               }}
             >
-              <div
-                style={{
-                  display: "inline-block",
-                  fontFamily: "'Share Tech Mono', monospace",
-                  fontSize: "0.58rem",
-                  letterSpacing: "0.2em",
-                  color: "var(--neon-red)",
-                  border: "1px solid var(--neon-red)",
-                  padding: "2px 8px",
-                  borderRadius: "2px",
-                  textShadow: "0 0 6px var(--neon-red)",
-                  marginBottom: "10px",
-                }}
-              >
-                &#x26A0; BREAKING — LONDON NODE
+              {/* Breaking tag + headline */}
+              <div>
+                <div
+                  style={{
+                    display: "inline-block",
+                    fontFamily: "'Share Tech Mono', monospace",
+                    fontSize: "0.56rem",
+                    letterSpacing: "0.2em",
+                    color: "var(--neon-red)",
+                    border: "1px solid var(--neon-red)",
+                    padding: "2px 8px",
+                    borderRadius: "2px",
+                    textShadow: "0 0 6px var(--neon-red)",
+                    marginBottom: "8px",
+                  }}
+                >
+                  &#x26A0; BREAKING — LONDON NODE
+                </div>
+                <div
+                  style={{
+                    fontFamily: "'Orbitron', monospace",
+                    fontSize: "0.8rem",
+                    color: "var(--neon-amber)",
+                    textShadow: "0 0 8px rgba(255,179,0,0.6)",
+                    letterSpacing: "0.04em",
+                    lineHeight: 1.5,
+                  }}
+                >
+                  {strikeResult.headline}
+                </div>
               </div>
-              <div
-                style={{
-                  fontFamily: "'Orbitron', monospace",
-                  fontSize: "0.82rem",
-                  color: "var(--neon-amber)",
-                  textShadow: "0 0 8px rgba(255,179,0,0.6)",
-                  letterSpacing: "0.05em",
-                  lineHeight: 1.5,
-                }}
-              >
-                {strikeResult.headline}
+
+              {/* Impact Metrics */}
+              <div>
+                <div
+                  style={{
+                    fontFamily: "'Share Tech Mono', monospace",
+                    fontSize: "0.55rem",
+                    letterSpacing: "0.25em",
+                    color: "var(--text-dim)",
+                    marginBottom: "7px",
+                  }}
+                >
+                  QUANTIFIABLE IMPACT
+                </div>
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <ImpactStat
+                    value={`+${strikeResult.operational_delay_days.toFixed(1)}d`}
+                    label="OPERATIONAL DELAY"
+                    color="#ff3b3b"
+                  />
+                  <ImpactStat
+                    value={`+$${strikeResult.cost_increase_usd.toLocaleString()}`}
+                    label="COST INCREASE"
+                    color="#ffb300"
+                  />
+                  <ImpactStat
+                    value={`${strikeResult.risk_mitigation_pct}%`}
+                    label="RISK AVOIDED"
+                    color="var(--neon-green)"
+                  />
+                </div>
               </div>
             </div>
 
-            {/* Risk + Route */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+            {/* RIGHT — Risk + Route Card */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+              {/* Risk Score */}
               <div
                 style={{
                   background: "var(--bg-card)",
                   border: "1px solid var(--border)",
                   borderRadius: "3px",
-                  padding: "12px 16px",
+                  padding: "10px 14px",
                 }}
               >
                 <div
                   style={{
                     fontFamily: "'Share Tech Mono', monospace",
-                    fontSize: "0.58rem",
+                    fontSize: "0.55rem",
                     letterSpacing: "0.25em",
                     color: "var(--text-dim)",
-                    marginBottom: "6px",
+                    marginBottom: "5px",
                   }}
                 >
                   COMPOSITE RISK SCORE
@@ -433,7 +525,7 @@ export default function OpsCenter() {
                   <div
                     style={{
                       fontFamily: "'Orbitron', monospace",
-                      fontSize: "2.2rem",
+                      fontSize: "2rem",
                       fontWeight: 900,
                       lineHeight: 1,
                       color: riskColor,
@@ -445,7 +537,7 @@ export default function OpsCenter() {
                   <div
                     style={{
                       fontFamily: "'Share Tech Mono', monospace",
-                      fontSize: "0.72rem",
+                      fontSize: "0.7rem",
                       color: "var(--text-dim)",
                     }}
                   >
@@ -457,7 +549,7 @@ export default function OpsCenter() {
                     height: "5px",
                     background: "var(--bg-base)",
                     borderRadius: "3px",
-                    marginTop: "8px",
+                    marginTop: "7px",
                     overflow: "hidden",
                     border: "1px solid var(--border)",
                   }}
@@ -475,38 +567,73 @@ export default function OpsCenter() {
                 </div>
               </div>
 
+              {/* Redirect Route + Strategic Rationale */}
               <div
                 style={{
                   background: "var(--bg-card)",
                   border: "1px solid var(--neon-cyan)",
                   borderLeft: "3px solid var(--neon-cyan)",
-                  padding: "12px 16px",
+                  padding: "12px 14px",
                   borderRadius: "3px",
                   boxShadow: "0 0 14px rgba(0,229,255,0.08)",
                   flex: 1,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
                 }}
               >
-                <div
-                  style={{
-                    fontFamily: "'Share Tech Mono', monospace",
-                    fontSize: "0.58rem",
-                    letterSpacing: "0.25em",
-                    color: "var(--text-dim)",
-                    marginBottom: "6px",
-                  }}
-                >
-                  REDIRECT ROUTE — AI RECOMMENDATION
+                {/* Redirect Route */}
+                <div>
+                  <div
+                    style={{
+                      fontFamily: "'Share Tech Mono', monospace",
+                      fontSize: "0.55rem",
+                      letterSpacing: "0.25em",
+                      color: "var(--text-dim)",
+                      marginBottom: "5px",
+                    }}
+                  >
+                    REDIRECT ROUTE — AI RECOMMENDATION
+                  </div>
+                  <div
+                    style={{
+                      fontFamily: "'Rajdhani', sans-serif",
+                      fontSize: "0.92rem",
+                      color: "var(--neon-cyan)",
+                      textShadow: "0 0 8px rgba(0,229,255,0.4)",
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    {strikeResult.redirect_route}
+                  </div>
                 </div>
-                <div
-                  style={{
-                    fontFamily: "'Rajdhani', sans-serif",
-                    fontSize: "0.95rem",
-                    color: "var(--neon-cyan)",
-                    textShadow: "0 0 8px rgba(0,229,255,0.4)",
-                    lineHeight: 1.5,
-                  }}
-                >
-                  {strikeResult.redirect_route}
+
+                {/* Divider */}
+                <div style={{ borderTop: "1px solid var(--border)" }} />
+
+                {/* Strategic Rationale */}
+                <div>
+                  <div
+                    style={{
+                      fontFamily: "'Share Tech Mono', monospace",
+                      fontSize: "0.55rem",
+                      letterSpacing: "0.25em",
+                      color: "var(--text-dim)",
+                      marginBottom: "5px",
+                    }}
+                  >
+                    STRATEGIC RATIONALE
+                  </div>
+                  <div
+                    style={{
+                      fontFamily: "'Rajdhani', sans-serif",
+                      fontSize: "0.88rem",
+                      color: "var(--text-mid)",
+                      lineHeight: 1.55,
+                    }}
+                  >
+                    {strikeResult.strategic_rationale}
+                  </div>
                 </div>
               </div>
             </div>

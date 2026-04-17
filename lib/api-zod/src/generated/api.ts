@@ -29,4 +29,8 @@ export const SimulateStrikeResponse = zod.object({
     .array(zod.number())
     .min(simulateStrikeResponseRedirectCoordsMin)
     .max(simulateStrikeResponseRedirectCoordsMax),
+  operational_delay_days: zod.number(),
+  cost_increase_usd: zod.number(),
+  risk_mitigation_pct: zod.number(),
+  strategic_rationale: zod.string(),
 });

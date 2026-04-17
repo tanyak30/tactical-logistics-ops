@@ -62,8 +62,20 @@ components:
             type: number
           minItems: 2
           maxItems: 2
+        operational_delay_days:
+          type: number
+        cost_increase_usd:
+          type: integer
+        risk_mitigation_pct:
+          type: integer
+        strategic_rationale:
+          type: string
       required:
         - headline
         - risk_score
         - redirect_route
         - redirect_coords
+        - operational_delay_days
+        - cost_increase_usd
+        - risk_mitigation_pct
+        - strategic_rationale

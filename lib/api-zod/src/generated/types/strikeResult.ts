@@ -15,4 +15,8 @@ export interface StrikeResult {
    * @maxItems 2
    */
   redirect_coords: number[];
+  operational_delay_days: number;
+  cost_increase_usd: number;
+  risk_mitigation_pct: number;
+  strategic_rationale: string;
 }
