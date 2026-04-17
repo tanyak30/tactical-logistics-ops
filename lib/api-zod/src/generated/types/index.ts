@@ -6,5 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./geocodeRequest";
+export * from "./geocodeResult";
 export * from "./healthStatus";
+export * from "./simulateStrikeRequest";
 export * from "./strikeResult";

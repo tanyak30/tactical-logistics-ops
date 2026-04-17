@@ -16,10 +16,16 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus, StrikeResult } from "./api.schemas";
+import type {
+  GeocodeRequest,
+  GeocodeResult,
+  HealthStatus,
+  SimulateStrikeRequest,
+  StrikeResult,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -104,6 +110,92 @@ export function useHealthCheck<
 }
 
 /**
+ * @summary Geocode a city name to coordinates
+ */
+export const getGeocodeCityUrl = () => {
+  return `/api/logistics/geocode`;
+};
+
+export const geocodeCity = async (
+  geocodeRequest: GeocodeRequest,
+  options?: RequestInit,
+): Promise<GeocodeResult> => {
+  return customFetch<GeocodeResult>(getGeocodeCityUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(geocodeRequest),
+  });
+};
+
+export const getGeocodeCityMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof geocodeCity>>,
+    TError,
+    { data: BodyType<GeocodeRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof geocodeCity>>,
+  TError,
+  { data: BodyType<GeocodeRequest> },
+  TContext
+> => {
+  const mutationKey = ["geocodeCity"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof geocodeCity>>,
+    { data: BodyType<GeocodeRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return geocodeCity(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GeocodeCityMutationResult = NonNullable<
+  Awaited<ReturnType<typeof geocodeCity>>
+>;
+export type GeocodeCityMutationBody = BodyType<GeocodeRequest>;
+export type GeocodeCityMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Geocode a city name to coordinates
+ */
+export const useGeocodeCity = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof geocodeCity>>,
+    TError,
+    { data: BodyType<GeocodeRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof geocodeCity>>,
+  TError,
+  { data: BodyType<GeocodeRequest> },
+  TContext
+> => {
+  return useMutation(getGeocodeCityMutationOptions(options));
+};
+
+/**
  * @summary Simulate a port strike and get AI redirect recommendation
  */
 export const getSimulateStrikeUrl = () => {
@@ -111,11 +203,14 @@ export const getSimulateStrikeUrl = () => {
 };
 
 export const simulateStrike = async (
+  simulateStrikeRequest?: SimulateStrikeRequest,
   options?: RequestInit,
 ): Promise<StrikeResult> => {
   return customFetch<StrikeResult>(getSimulateStrikeUrl(), {
     ...options,
     method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(simulateStrikeRequest),
   });
 };
 
@@ -126,14 +221,14 @@ export const getSimulateStrikeMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof simulateStrike>>,
     TError,
-    void,
+    { data: BodyType<SimulateStrikeRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof simulateStrike>>,
   TError,
-  void,
+  { data: BodyType<SimulateStrikeRequest> },
   TContext
 > => {
   const mutationKey = ["simulateStrike"];
@@ -147,9 +242,11 @@ export const getSimulateStrikeMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof simulateStrike>>,
-    void
-  > = () => {
-    return simulateStrike(requestOptions);
+    { data: BodyType<SimulateStrikeRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return simulateStrike(data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -158,7 +255,7 @@ export const getSimulateStrikeMutationOptions = <
 export type SimulateStrikeMutationResult = NonNullable<
   Awaited<ReturnType<typeof simulateStrike>>
 >;
-
+export type SimulateStrikeMutationBody = BodyType<SimulateStrikeRequest>;
 export type SimulateStrikeMutationError = ErrorType<unknown>;
 
 /**
@@ -171,14 +268,14 @@ export const useSimulateStrike = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof simulateStrike>>,
     TError,
-    void,
+    { data: BodyType<SimulateStrikeRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof simulateStrike>>,
   TError,
-  void,
+  { data: BodyType<SimulateStrikeRequest> },
   TContext
 > => {
   return useMutation(getSimulateStrikeMutationOptions(options));

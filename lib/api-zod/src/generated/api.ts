@@ -16,8 +16,32 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
+ * @summary Geocode a city name to coordinates
+ */
+export const GeocodeCityBody = zod.object({
+  city: zod.string(),
+});
+
+export const GeocodeCityResponse = zod.object({
+  city: zod.string(),
+  lat: zod.number().optional(),
+  lon: zod.number().optional(),
+  found: zod.boolean(),
+  error: zod.string().optional(),
+});
+
+/**
  * @summary Simulate a port strike and get AI redirect recommendation
  */
+export const SimulateStrikeBody = zod.object({
+  origin_city: zod.string().optional(),
+  origin_lat: zod.number().optional(),
+  origin_lon: zod.number().optional(),
+  destination_city: zod.string().optional(),
+  destination_lat: zod.number().optional(),
+  destination_lon: zod.number().optional(),
+});
+
 export const simulateStrikeResponseRedirectCoordsMin = 2;
 export const simulateStrikeResponseRedirectCoordsMax = 2;
 

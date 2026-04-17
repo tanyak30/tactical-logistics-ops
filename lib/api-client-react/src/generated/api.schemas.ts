@@ -9,6 +9,27 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface GeocodeRequest {
+  city: string;
+}
+
+export interface GeocodeResult {
+  city: string;
+  lat?: number;
+  lon?: number;
+  found: boolean;
+  error?: string;
+}
+
+export interface SimulateStrikeRequest {
+  origin_city?: string;
+  origin_lat?: number;
+  origin_lon?: number;
+  destination_city?: string;
+  destination_lat?: number;
+  destination_lon?: number;
+}
+
 export interface StrikeResult {
   headline: string;
   risk_score: number;

@@ -26,11 +26,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /logistics/geocode:
+    post:
+      operationId: geocodeCity
+      tags: [logistics]
+      summary: Geocode a city name to coordinates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GeocodeRequest"
+      responses:
+        "200":
+          description: Geocoding result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeocodeResult"
   /logistics/simulate-strike:
     post:
       operationId: simulateStrike
       tags: [logistics]
       summary: Simulate a port strike and get AI redirect recommendation
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulateStrikeRequest"
       responses:
         "200":
           description: Strike simulation result
@@ -47,6 +71,44 @@ components:
           type: string
       required:
         - status
+    GeocodeRequest:
+      type: object
+      properties:
+        city:
+          type: string
+      required:
+        - city
+    GeocodeResult:
+      type: object
+      properties:
+        city:
+          type: string
+        lat:
+          type: number
+        lon:
+          type: number
+        found:
+          type: boolean
+        error:
+          type: string
+      required:
+        - city
+        - found
+    SimulateStrikeRequest:
+      type: object
+      properties:
+        origin_city:
+          type: string
+        origin_lat:
+          type: number
+        origin_lon:
+          type: number
+        destination_city:
+          type: string
+        destination_lat:
+          type: number
+        destination_lon:
+          type: number
     StrikeResult:
       type: object
       properties:
